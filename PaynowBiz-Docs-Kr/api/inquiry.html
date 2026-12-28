@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>조회 API · 페이나우비즈 연동 가이드</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;color:#191f28;line-height:1.7;font-size:15px}
+a{color:#3182f6;text-decoration:none}a:hover{text-decoration:underline}
+header{height:56px;display:flex;align-items:center;padding:0 24px;border-bottom:1px solid #e5e8eb;position:sticky;top:0;background:#fff;z-index:2}
+header a{font-weight:700;color:#191f28;font-size:16px}
+.wrap{display:flex;max-width:1440px;margin:0 auto}
+nav.side{width:260px;flex:0 0 260px;padding:24px 16px;border-right:1px solid #f2f4f6;position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto;font-size:14px}
+nav.side .grp{margin:18px 0 6px;color:#8b95a1;font-size:12px;font-weight:700}
+nav.side a{display:block;padding:5px 10px;border-radius:6px;color:#4e5968}nav.side a.on{background:#e8f3ff;color:#1b64da;font-weight:700}
+main{flex:1;min-width:0;padding:32px 48px 80px;max-width:900px}
+aside.toc{width:220px;flex:0 0 220px;padding:32px 16px;position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto;font-size:13px}
+aside.toc .t{color:#8b95a1;font-weight:700;margin-bottom:8px}aside.toc a{display:block;padding:3px 0;color:#4e5968}aside.toc a.h3{padding-left:12px}
+h1{font-size:30px;margin:0 0 20px}h2{font-size:22px;margin:40px 0 12px;padding-top:8px;border-top:1px solid #f2f4f6}h3{font-size:18px;margin:28px 0 10px}
+table{border-collapse:collapse;width:100%;margin:12px 0 20px;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid #e5e8eb;padding:8px 10px;text-align:left;vertical-align:top}th{background:#f9fafb;white-space:nowrap}
+code{font-family:SFMono-Regular,Consolas,'Liberation Mono',Menlo,monospace;font-size:13px;background:#f2f4f6;padding:1px 5px;border-radius:4px}
+pre{position:relative;background:#f9fafb;border:1px solid #e5e8eb;border-radius:8px;padding:14px 16px;overflow-x:auto}pre code{background:none;padding:0;font-size:13px;line-height:1.6}
+pre .lang{position:absolute;top:6px;right:58px;font-size:11px;color:#8b95a1}pre button{position:absolute;top:4px;right:8px;font-size:11px;border:1px solid #d1d6db;background:#fff;border-radius:4px;padding:2px 8px;cursor:pointer}
+blockquote{margin:16px 0;padding:12px 16px;background:#f2f8ff;border-radius:8px;color:#333d4b}blockquote p{margin:0}
+img{max-width:100%;border:1px solid #f2f4f6;border-radius:8px}
+@media(max-width:1100px){aside.toc{display:none}}@media(max-width:760px){nav.side{display:none}main{padding:24px 20px}}
+</style></head>
+<body><header><a href="../README.html">페이나우비즈 연동 가이드</a></header>
+<div class="wrap"><nav class="side"><div class="grp">문서</div><a class="" href="../README.html">페이나우비즈 연동 가이드</a><div class="grp">시작하기</div><a class="" href="../noti/overview.html">노티 수신 서비스 개요</a><a class="" href="../noti/network.html">방화벽 및 IP 정보</a><div class="grp">노티 수신</div><a class="" href="../noti/parameters.html">노티 파라미터</a><a class="" href="../noti/hashdata.html">hashdata3 검증</a><a class="" href="../noti/samples.html">노티 수신 샘플</a><a class="" href="../noti/notes.html">현금결제와 주문번호</a><div class="grp">가맹점 API</div><a class="" href="overview.html">가맹점 API 개요</a><a class="" href="encryption.html">data 암호화 (JWE)</a><a class="" href="register.html">등록 API</a><a class="on" href="inquiry.html">조회 API</a><a class="" href="cancel.html">취소 API</a><a class="" href="codes.html">응답 코드</a><a class="" href="samples.html">API 샘플</a><div class="grp">공통 규격</div><a class="" href="../common/codes.html">결제 관련 코드</a></nav>
+<main><h1 id="조회-api">조회 API</h1>
+<p>거래내역과 정산내역을 조회합니다. 요청 형식은 <a href="overview.html#요청">가맹점 API 개요</a>를 참고하세요. 조회 응답은 V1과 같습니다.</p>
+<h2 id="요청-평문">요청 평문</h2>
+<p>거래내역(<code>payments</code>)과 정산내역(<code>settlements</code>)의 요청 항목은 같습니다.</p>
+<pre><code class="language-json">{&quot;reqid&quot;:&quot;20270315140530123&quot;,&quot;certkey&quot;:&quot;&lt;certkey&gt;&quot;,&quot;startdt&quot;:&quot;20270301&quot;,&quot;enddt&quot;:&quot;20270315&quot;}
+</code></pre>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>형식</th>
+<th>필수</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>reqid</code></td>
+<td>17</td>
+<td>필수</td>
+<td>요청 ID</td>
+</tr>
+<tr>
+<td><code>certkey</code></td>
+<td>16</td>
+<td>필수</td>
+<td>가맹점 인증키</td>
+</tr>
+<tr>
+<td><code>startdt</code></td>
+<td>8</td>
+<td>필수</td>
+<td>조회 시작일 (<code>YYYYMMDD</code>)</td>
+</tr>
+<tr>
+<td><code>enddt</code></td>
+<td>8</td>
+<td>필수</td>
+<td>조회 종료일 (<code>YYYYMMDD</code>)</td>
+</tr>
+<tr>
+<td><code>oid</code></td>
+<td>18</td>
+<td>선택</td>
+<td>페이나우비즈 주문번호</td>
+</tr>
+<tr>
+<td><code>tid</code></td>
+<td>24</td>
+<td>선택</td>
+<td>토스페이먼츠 거래번호</td>
+</tr>
+<tr>
+<td><code>userid</code></td>
+<td>19</td>
+<td>선택</td>
+<td>영업사원ID</td>
+</tr>
+<tr>
+<td><code>shop_oid</code></td>
+<td>64</td>
+<td>선택</td>
+<td>상점 주문번호</td>
+</tr>
+</tbody>
+</table>
+<table>
+<thead>
+<tr>
+<th>기능</th>
+<th>조회 기준일</th>
+<th>제한</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>payments</code></td>
+<td>결제일(<code>paydate</code>) 또는 취소일(<code>canceldate</code>)</td>
+<td>한 번에 180일, 1만 건까지</td>
+</tr>
+<tr>
+<td><code>settlements</code></td>
+<td>카드 매출일(<code>adjustdate</code>)</td>
+<td>한 번에 180일, 1만 건까지. 결제일 다음 날 오전 9시부터 조회됩니다.</td>
+</tr>
+</tbody>
+</table>
+<p>조회 범위가 제한을 넘으면 기간을 나눠 조회하세요.</p>
+<h2 id="응답">응답</h2>
+<p><code>result.status</code>가 <code>200</code>이면 <code>result.result</code>에 내역이 배열로 옵니다.</p>
+<pre><code class="language-json">{&quot;result&quot;:{&quot;status&quot;:&quot;200&quot;,&quot;msg&quot;:&quot;success&quot;,&quot;service&quot;:&quot;paynowbiz&quot;,
+  &quot;function&quot;:&quot;/v2/&lt;mertid&gt;/payments&quot;,&quot;data&quot;:&quot;&quot;,&quot;result&quot;:[{ … }, { … }],&quot;success&quot;:true}}
+</code></pre>
+<p><a id="payments"></a></p>
+<h2 id="거래내역-payments">거래내역 (payments)</h2>
+<p><code>POST /2/v2/{mertid}/payments</code></p>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>userid</code></td>
+<td>영업사원ID</td>
+</tr>
+<tr>
+<td><code>usernm</code></td>
+<td>영업사원 이름</td>
+</tr>
+<tr>
+<td><code>amount</code></td>
+<td>결제금액</td>
+</tr>
+<tr>
+<td><code>servicename</code></td>
+<td>서비스명 (카드, 현금 등)</td>
+</tr>
+<tr>
+<td><code>status</code></td>
+<td>결제 상태 (승인성공, 취소, 취소예약중 등)</td>
+</tr>
+<tr>
+<td><code>oid</code></td>
+<td>페이나우비즈 주문번호</td>
+</tr>
+<tr>
+<td><code>tid</code></td>
+<td>토스페이먼츠 거래번호</td>
+</tr>
+<tr>
+<td><code>cardnum</code></td>
+<td>카드번호</td>
+</tr>
+<tr>
+<td><code>authnum</code></td>
+<td>승인번호</td>
+</tr>
+<tr>
+<td><code>paydate</code></td>
+<td>결제일시 (<code>YYYYMMDDHH24MISS</code>)</td>
+</tr>
+<tr>
+<td><code>canceldate</code></td>
+<td>취소일시 (<code>YYYYMMDDHH24MISS</code>)</td>
+</tr>
+<tr>
+<td><code>financecode</code></td>
+<td>발급사 코드</td>
+</tr>
+<tr>
+<td><code>financename</code></td>
+<td>발급사 이름</td>
+</tr>
+<tr>
+<td><code>installment</code></td>
+<td>할부 개월 수</td>
+</tr>
+<tr>
+<td><code>cardflag</code></td>
+<td>카드 구분</td>
+</tr>
+<tr>
+<td><code>productinfo</code></td>
+<td>상품명</td>
+</tr>
+<tr>
+<td><code>memo</code></td>
+<td>메모</td>
+</tr>
+<tr>
+<td><code>cashbill</code></td>
+<td>현금영수증 상태</td>
+</tr>
+<tr>
+<td><code>reserved1</code> ~ <code>reserved5</code></td>
+<td>예약 필드</td>
+</tr>
+<tr>
+<td><code>mgrcode</code></td>
+<td>담당자코드</td>
+</tr>
+<tr>
+<td><code>custcode</code></td>
+<td>거래처코드</td>
+</tr>
+<tr>
+<td><code>custname</code></td>
+<td>거래처명</td>
+</tr>
+<tr>
+<td><code>medictype</code></td>
+<td>의약품 구분</td>
+</tr>
+</tbody>
+</table>
+<p><code>mgrcode</code>, <code>custcode</code>, <code>custname</code>, <code>medictype</code>은 거래처를 등록한 상점에 옵니다.</p>
+<p><a id="settlements"></a></p>
+<h2 id="정산내역-settlements">정산내역 (settlements)</h2>
+<p><code>POST /2/v2/{mertid}/settlements</code></p>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>userid</code></td>
+<td>영업사원ID</td>
+</tr>
+<tr>
+<td><code>usernm</code></td>
+<td>영업사원 이름</td>
+</tr>
+<tr>
+<td><code>amount</code></td>
+<td>매입금액</td>
+</tr>
+<tr>
+<td><code>vat</code></td>
+<td>수수료 (부가세 포함)</td>
+</tr>
+<tr>
+<td><code>vatFee</code></td>
+<td>수수료의 부가세</td>
+</tr>
+<tr>
+<td><code>authnum</code></td>
+<td>승인번호</td>
+</tr>
+<tr>
+<td><code>servicename</code></td>
+<td>서비스명 (카드, 현금, 계좌이체)</td>
+</tr>
+<tr>
+<td><code>cardnum</code></td>
+<td>카드번호 (카드)</td>
+</tr>
+<tr>
+<td><code>purchasecode</code></td>
+<td>매입 상태 코드 (예: <code>CA01</code> 매입, <code>CA02</code> 매입취소)</td>
+</tr>
+<tr>
+<td><code>purchasename</code></td>
+<td>매입 상태 이름</td>
+</tr>
+<tr>
+<td><code>oid</code></td>
+<td>페이나우비즈 주문번호</td>
+</tr>
+<tr>
+<td><code>tid</code></td>
+<td>토스페이먼츠 거래번호</td>
+</tr>
+<tr>
+<td><code>regdate</code></td>
+<td>등록일</td>
+</tr>
+<tr>
+<td><code>paydate</code></td>
+<td>결제일</td>
+</tr>
+<tr>
+<td><code>paytime</code></td>
+<td>결제일시</td>
+</tr>
+<tr>
+<td><code>canceltime</code></td>
+<td>취소일시 (취소 건만)</td>
+</tr>
+<tr>
+<td><code>adjustdate</code></td>
+<td>카드 매출일 (카드)</td>
+</tr>
+<tr>
+<td><code>plandate</code></td>
+<td>카드 지급일 (카드)</td>
+</tr>
+<tr>
+<td><code>reqdate</code></td>
+<td>카드 매입·취소 요청일 (카드)</td>
+</tr>
+<tr>
+<td><code>settlementcode</code></td>
+<td>카드 결제기관 (카드)</td>
+</tr>
+<tr>
+<td><code>subservice</code></td>
+<td>할부 구분 (이자, 무이자) (카드)</td>
+</tr>
+<tr>
+<td><code>installment</code></td>
+<td>할부 개월 수 (카드)</td>
+</tr>
+<tr>
+<td><code>cardflag</code></td>
+<td>카드 구분</td>
+</tr>
+<tr>
+<td><code>productinfo</code></td>
+<td>상품명</td>
+</tr>
+<tr>
+<td><code>mntype</code></td>
+<td>가맹점 등급 (일반, 중소, 영세) (카드)</td>
+</tr>
+<tr>
+<td><code>mgrcode</code></td>
+<td>담당자코드</td>
+</tr>
+<tr>
+<td><code>custcode</code></td>
+<td>거래처코드</td>
+</tr>
+<tr>
+<td><code>custname</code></td>
+<td>거래처명</td>
+</tr>
+<tr>
+<td><code>medictype</code></td>
+<td>의약품 구분</td>
+</tr>
+</tbody>
+</table></main>
+<aside class="toc"><div class="t">이 페이지 목차</div><a class="h2" href="#요청-평문">요청 평문</a><a class="h2" href="#응답">응답</a><a class="h2" href="#거래내역-payments">거래내역 (payments)</a><a class="h2" href="#정산내역-settlements">정산내역 (settlements)</a></aside></div>
+<script>
+document.querySelectorAll('pre > code').forEach(function(c){var p=c.parentNode;var m=(c.className||'').match(/language-(\w+)/);
+if(m){var l=document.createElement('span');l.className='lang';l.textContent=m[1];p.appendChild(l);}
+var b=document.createElement('button');b.textContent='복사';b.onclick=function(){navigator.clipboard.writeText(c.innerText);b.textContent='복사됨';setTimeout(function(){b.textContent='복사'},1200)};p.appendChild(b);});
+</script></body></html>

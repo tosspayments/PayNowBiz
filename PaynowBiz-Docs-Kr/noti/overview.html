@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>노티 수신 서비스 개요 · 페이나우비즈 연동 가이드</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;color:#191f28;line-height:1.7;font-size:15px}
+a{color:#3182f6;text-decoration:none}a:hover{text-decoration:underline}
+header{height:56px;display:flex;align-items:center;padding:0 24px;border-bottom:1px solid #e5e8eb;position:sticky;top:0;background:#fff;z-index:2}
+header a{font-weight:700;color:#191f28;font-size:16px}
+.wrap{display:flex;max-width:1440px;margin:0 auto}
+nav.side{width:260px;flex:0 0 260px;padding:24px 16px;border-right:1px solid #f2f4f6;position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto;font-size:14px}
+nav.side .grp{margin:18px 0 6px;color:#8b95a1;font-size:12px;font-weight:700}
+nav.side a{display:block;padding:5px 10px;border-radius:6px;color:#4e5968}nav.side a.on{background:#e8f3ff;color:#1b64da;font-weight:700}
+main{flex:1;min-width:0;padding:32px 48px 80px;max-width:900px}
+aside.toc{width:220px;flex:0 0 220px;padding:32px 16px;position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto;font-size:13px}
+aside.toc .t{color:#8b95a1;font-weight:700;margin-bottom:8px}aside.toc a{display:block;padding:3px 0;color:#4e5968}aside.toc a.h3{padding-left:12px}
+h1{font-size:30px;margin:0 0 20px}h2{font-size:22px;margin:40px 0 12px;padding-top:8px;border-top:1px solid #f2f4f6}h3{font-size:18px;margin:28px 0 10px}
+table{border-collapse:collapse;width:100%;margin:12px 0 20px;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid #e5e8eb;padding:8px 10px;text-align:left;vertical-align:top}th{background:#f9fafb;white-space:nowrap}
+code{font-family:SFMono-Regular,Consolas,'Liberation Mono',Menlo,monospace;font-size:13px;background:#f2f4f6;padding:1px 5px;border-radius:4px}
+pre{position:relative;background:#f9fafb;border:1px solid #e5e8eb;border-radius:8px;padding:14px 16px;overflow-x:auto}pre code{background:none;padding:0;font-size:13px;line-height:1.6}
+pre .lang{position:absolute;top:6px;right:58px;font-size:11px;color:#8b95a1}pre button{position:absolute;top:4px;right:8px;font-size:11px;border:1px solid #d1d6db;background:#fff;border-radius:4px;padding:2px 8px;cursor:pointer}
+blockquote{margin:16px 0;padding:12px 16px;background:#f2f8ff;border-radius:8px;color:#333d4b}blockquote p{margin:0}
+img{max-width:100%;border:1px solid #f2f4f6;border-radius:8px}
+@media(max-width:1100px){aside.toc{display:none}}@media(max-width:760px){nav.side{display:none}main{padding:24px 20px}}
+</style></head>
+<body><header><a href="../README.html">페이나우비즈 연동 가이드</a></header>
+<div class="wrap"><nav class="side"><div class="grp">문서</div><a class="" href="../README.html">페이나우비즈 연동 가이드</a><div class="grp">시작하기</div><a class="on" href="overview.html">노티 수신 서비스 개요</a><a class="" href="network.html">방화벽 및 IP 정보</a><div class="grp">노티 수신</div><a class="" href="parameters.html">노티 파라미터</a><a class="" href="hashdata.html">hashdata3 검증</a><a class="" href="samples.html">노티 수신 샘플</a><a class="" href="notes.html">현금결제와 주문번호</a><div class="grp">가맹점 API</div><a class="" href="../api/overview.html">가맹점 API 개요</a><a class="" href="../api/encryption.html">data 암호화 (JWE)</a><a class="" href="../api/register.html">등록 API</a><a class="" href="../api/inquiry.html">조회 API</a><a class="" href="../api/cancel.html">취소 API</a><a class="" href="../api/codes.html">응답 코드</a><a class="" href="../api/samples.html">API 샘플</a><div class="grp">공통 규격</div><a class="" href="../common/codes.html">결제 관련 코드</a></nav>
+<main><h1 id="노티-수신-서비스-개요">노티 수신 서비스 개요</h1>
+<p>노티 수신은 페이나우비즈에서 결제, 취소, 부분취소 같은 결제가 발생하거나 결제 상태가 바뀔 때, 토스페이먼츠 서버가 가맹점이 등록한 URL로 결과를 직접 보내는 서비스입니다.
+가맹점 앱이나 웹의 콜백(callbackurl)과 별개로 서버 간 통신으로 전달되므로, 결제 결과를 서버에서 확정할 때 사용합니다.</p>
+<h2 id="처리-흐름">처리 흐름</h2>
+<p><img alt="노티 수신 흐름" src="../images/noti-flow.png" /></p>
+<ol>
+<li>가맹점 모바일 웹 또는 앱이 페이나우비즈 앱을 호출합니다.</li>
+<li>페이나우비즈 앱이 토스페이먼츠에 결제를 요청합니다.</li>
+<li>토스페이먼츠가 페이나우비즈 앱에 결제 결과를 응답합니다.</li>
+<li>결제 요청 시 callbackurl을 설정했다면 페이나우비즈 앱이 가맹점 callbackurl로 결과를 전달합니다.</li>
+<li>토스페이먼츠가 가맹점 노티 수신 서버로 승인·취소 결과 노티를 보냅니다.</li>
+</ol>
+<h2 id="통신-방식">통신 방식</h2>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>방향</td>
+<td>토스페이먼츠 서버 → 가맹점 노티 수신 페이지 (HTTP 클라이언트 방식)</td>
+</tr>
+<tr>
+<td>메서드</td>
+<td>POST</td>
+</tr>
+<tr>
+<td>본문</td>
+<td><code>application/x-www-form-urlencoded</code> 형식의 파라미터. 값은 <strong>EUC-KR</strong>로 URL 인코딩되어 전송됩니다. UTF-8 변환은 <a href="samples.html#euc-kr-utf-8-변환">샘플 코드</a>를 참고하세요.</td>
+</tr>
+<tr>
+<td>응답</td>
+<td>정상 처리 시 본문에 <code>OK</code> 두 글자만 출력합니다. 그 외 응답은 실패로 처리됩니다.</td>
+</tr>
+</tbody>
+</table>
+<blockquote>
+<p><strong><code>OK</code> 앞뒤에 공백이나 줄바꿈이 있어도 실패로 처리됩니다.</strong> 페이지 상단의 빈 줄, 지시어 뒤의 줄바꿈, 오류·경고 메시지 출력에 주의하세요. 언어별 주의사항은 <a href="samples.html">노티 수신 샘플</a>을 참고하세요.</p>
+</blockquote>
+<h2 id="재전송">재전송</h2>
+<p>가맹점 시스템 장애나 네트워크 문제로 전송에 실패하면 <strong>5시간 동안 2분마다 재전송</strong>합니다.</p>
+<ul>
+<li>150번 실패하면 자동 재전송을 멈추고, 계약 시 등록한 기술담당자 연락처로 노티 수신 실패 SMS를 보냅니다.</li>
+<li>원인을 해결한 뒤 <a href="https://paynowbiz.tosspayments.com/pnbmert/salesadmin">페이나우비즈 상점관리자</a>에서 노티를 재전송할 수 있습니다.</li>
+<li>같은 노티가 여러 번 도착할 수 있으므로, 가맹점은 <code>transaction</code>(거래번호) 기준으로 중복 처리를 막아야 합니다.</li>
+</ul>
+<h2 id="서비스-요구사항">서비스 요구사항</h2>
+<ul>
+<li>노티 수신 페이지 주소는 외부에서 접근할 수 있는 도메인 또는 공인 IP여야 합니다. <code>192.168.x.x</code>, <code>localhost</code> 같은 사설 IP와 내부 도메인은 사용할 수 없습니다.</li>
+<li>HTTP와 HTTPS를 지원하며, HTTPS는 TLS 1.2 이상을 지원해야 합니다.</li>
+<li>토스페이먼츠 노티 전송 IP에서 들어오는 요청을 방화벽에서 허용해야 합니다. <a href="network.html">방화벽 및 IP 정보</a>를 참고하세요.</li>
+</ul>
+<h2 id="노티-수신-페이지-등록">노티 수신 페이지 등록</h2>
+<p>토스페이먼츠 기술지원(techsupport@tosspayments.com)으로 아래 내용을 보내 등록을 요청합니다.</p>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>요청 내용</td>
+<td>페이나우비즈 노티 수신 페이지 등록 요청</td>
+</tr>
+<tr>
+<td>상점아이디(MID)</td>
+<td>노티를 받을 상점아이디</td>
+</tr>
+<tr>
+<td>노티 수신 페이지</td>
+<td>가맹점 수신 페이지 전체 URL (예: <code>https://www.example.com:8090/paynowbiz/noti.jsp</code>)</td>
+</tr>
+<tr>
+<td>노티 수신 정보</td>
+<td>승인·취소 모두, 승인만, 취소만 중 선택</td>
+</tr>
+<tr>
+<td>전문 형식</td>
+<td>PARAM</td>
+</tr>
+</tbody>
+</table></main>
+<aside class="toc"><div class="t">이 페이지 목차</div><a class="h2" href="#처리-흐름">처리 흐름</a><a class="h2" href="#통신-방식">통신 방식</a><a class="h2" href="#재전송">재전송</a><a class="h2" href="#서비스-요구사항">서비스 요구사항</a><a class="h2" href="#노티-수신-페이지-등록">노티 수신 페이지 등록</a></aside></div>
+<script>
+document.querySelectorAll('pre > code').forEach(function(c){var p=c.parentNode;var m=(c.className||'').match(/language-(\w+)/);
+if(m){var l=document.createElement('span');l.className='lang';l.textContent=m[1];p.appendChild(l);}
+var b=document.createElement('button');b.textContent='복사';b.onclick=function(){navigator.clipboard.writeText(c.innerText);b.textContent='복사됨';setTimeout(function(){b.textContent='복사'},1200)};p.appendChild(b);});
+</script></body></html>
