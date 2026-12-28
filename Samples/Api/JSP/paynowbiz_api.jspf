@@ -1,0 +1,109 @@
+<%@ page import="java.io.*, java.net.*, java.nio.charset.StandardCharsets, java.security.*, java.security.spec.*, java.text.SimpleDateFormat, java.util.*, javax.crypto.Cipher, javax.crypto.spec.*" %><%!
+/*
+ * 페이나우비즈 가맹점 API V2 - 공통 설정과 함수
+ *
+ *  - 요청 data는 토스페이먼츠 공개키로 JWE(RSA-OAEP-256 + A256GCM) 암호화합니다.
+ *  - V1의 암호화키(apikey)는 쓰지 않습니다.
+ *  - V2 경로는 paynowbiz-api.tosspayments.com 에만 있습니다.
+ *  - JDK 8u161 이상이 필요합니다. (AES-256 기본 허용, TLS 1.2) 추가 라이브러리는 필요 없습니다.
+ */
+
+// ------------------------------------------------------------------ 상점 설정
+// certkey는 비밀값입니다. 서버 파일에만 두고 화면(HTML)이나 앱 소스에 넣지 마세요.
+static final String PAYNOWBIZ_MERTID  = "";        // 상점 ID
+static final String PAYNOWBIZ_CERTKEY = "";        // 가맹점 인증키
+
+static final String PAYNOWBIZ_API_URL = "https://paynowbiz-api.tosspayments.com/2/v2/";
+
+// ------------------------------------------------------------------ 토스페이먼츠 공개키
+// 공개키 SHA-256 지문: 8bea2324132f4ce317bfa26e5f759cd85173ae8d3ea62d9b41b15dd0135431f1
+static final String PAYNOWBIZ_KID = "pnb-a2a-live-202612";
+static final String PAYNOWBIZ_PUBLIC_KEY =
+      "-----BEGIN PUBLIC KEY-----\n"
+    + "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyGb3vDYHLrugI13nqj/J\n"
+    + "LosHUlURzFaf3UV0fXruKnEA0esOFlE436cF6e/7y9AIlD6chbYMNs7UubRkSfh1\n"
+    + "jdJMo6j8zv98QRcQ7o9EuHUwiFpFXiwWdVb3T/+29XhdPMrurde1AmXurXiJvdgY\n"
+    + "IdXWIUXVVf/SNGWuIMB0NOlXqtZY2D9WpBGg71lW31awBFIMWd7x251Zms6WepxR\n"
+    + "1ziyN7tmSYdYmWES242wELojS4s4KI2jg8DiVWwDx+RKIhN00fRWAMOmlp30IjBR\n"
+    + "2SlHpY/1KxuFby2ymO9acw6cw9NcERDNFWm4piDeC82GMftZ06z2zJeYF4Ad7vih\n"
+    + "hQIDAQAB\n"
+    + "-----END PUBLIC KEY-----";
+
+
+// ------------------------------------------------------------------ reqid
+// yyyyMMddHHmmssSSS 17자리, 한국 시각
+String paynowbizReqid() {
+    SimpleDateFormat f = new SimpleDateFormat("yyyyMMddHHmmssSSS");
+    f.setTimeZone(TimeZone.getTimeZone("Asia/Seoul"));
+    return f.format(new Date());
+}
+
+// ------------------------------------------------------------------ API 호출
+// function : branch, member, customer, goods, payments, settlements, cancel, cancelShopOid, partCancel
+// json     : 요청 평문(JSON)
+String paynowbizApi(String function, String json) throws Exception {
+    byte[] body = ("data=" + URLEncoder.encode(paynowbizEncryptData(json), "UTF-8")).getBytes(StandardCharsets.UTF_8);
+
+    HttpURLConnection conn = (HttpURLConnection) new URL(PAYNOWBIZ_API_URL + PAYNOWBIZ_MERTID + "/" + function).openConnection();
+    conn.setRequestMethod("POST");
+    conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
+    conn.setConnectTimeout(30000);
+    conn.setReadTimeout(30000);
+    conn.setDoOutput(true);
+    try (OutputStream os = conn.getOutputStream()) {
+        os.write(body);
+    }
+
+    InputStream is = conn.getResponseCode() >= 400 ? conn.getErrorStream() : conn.getInputStream();
+    StringBuilder sb = new StringBuilder();
+    try (BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
+        String line;
+        while ((line = reader.readLine()) != null) {
+            sb.append(line);
+        }
+    } finally {
+        conn.disconnect();
+    }
+    return sb.toString();      // JSON. 결과는 result.status로 판단합니다.
+}
+
+
+// ------------------------------------------------------------------ data 암호화 (JWE)
+
+String paynowbizB64url(byte[] b) {
+    return Base64.getUrlEncoder().withoutPadding().encodeToString(b);
+}
+
+// 요청 평문(JSON) → JWE Compact 문자열
+String paynowbizEncryptData(String plain) throws Exception {
+    // 1. 헤더 (alg, enc, kid 세 항목만)
+    String h = paynowbizB64url(("{\"alg\":\"RSA-OAEP-256\",\"enc\":\"A256GCM\",\"kid\":\"" + PAYNOWBIZ_KID + "\"}").getBytes(StandardCharsets.UTF_8));
+
+    // 2. 요청마다 새 콘텐츠 키(32바이트)와 IV(12바이트)
+    SecureRandom random = new SecureRandom();
+    byte[] cek = new byte[32];
+    byte[] iv  = new byte[12];
+    random.nextBytes(cek);
+    random.nextBytes(iv);
+
+    // 3. 콘텐츠 키를 공개키로 RSA-OAEP-256 암호화
+    //    OAEP 해시와 MGF1 해시를 모두 SHA-256으로 지정해야 합니다.
+    //    ("RSA/ECB/OAEPWithSHA-256AndMGF1Padding"만 쓰면 MGF1이 SHA-1이 되어 규격과 다릅니다)
+    String b64 = PAYNOWBIZ_PUBLIC_KEY.replace("-----BEGIN PUBLIC KEY-----", "").replace("-----END PUBLIC KEY-----", "").replaceAll("\\s", "");
+    PublicKey publicKey = KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(Base64.getDecoder().decode(b64)));
+    Cipher rsa = Cipher.getInstance("RSA/ECB/OAEPPadding");
+    rsa.init(Cipher.ENCRYPT_MODE, publicKey, new OAEPParameterSpec("SHA-256", "MGF1", MGF1ParameterSpec.SHA256, PSource.PSpecified.DEFAULT));
+    byte[] ek = rsa.doFinal(cek);
+
+    // 4. 평문을 AES-256-GCM 암호화 (AAD = 헤더 문자열의 ASCII 바이트)
+    Cipher aes = Cipher.getInstance("AES/GCM/NoPadding");
+    aes.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(cek, "AES"), new GCMParameterSpec(128, iv));
+    aes.updateAAD(h.getBytes(StandardCharsets.US_ASCII));
+    byte[] out = aes.doFinal(plain.getBytes(StandardCharsets.UTF_8));     // 암호문 + 태그(16바이트)
+    byte[] ct  = Arrays.copyOfRange(out, 0, out.length - 16);
+    byte[] tag = Arrays.copyOfRange(out, out.length - 16, out.length);
+
+    // 5. 다섯 구간을 점(.)으로 연결
+    return h + "." + paynowbizB64url(ek) + "." + paynowbizB64url(iv) + "." + paynowbizB64url(ct) + "." + paynowbizB64url(tag);
+}
+%>

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <title>페이나우비즈 API V2 샘플 - 영업사원 관리</title>
+    <style>
+        body { font-family: sans-serif; font-size: 14px; }
+        table { border-collapse: collapse; }
+        th, td { border: 1px solid #ccc; padding: 4px 8px; text-align: left; }
+        th { font-family: monospace; background: #f5f5f5; }
+    </style>
+</head>
+<body>
+    <h1>영업사원 관리 (member)</h1>
+    <p>상점 ID와 certkey는 <code>paynowbiz_api.php</code>에 설정합니다.</p>
+    <form method="post" action="member_result.php">
+        <table>
+            <tr>
+                <th>app2appyn</th>
+                <td>앱투앱(웹투앱) 사용 여부 (필수)</td>
+                <td><select name="app2appyn"><option value="Y" selected>Y</option><option value="N">N</option></select></td>
+            </tr>
+            <tr>
+                <th>userid</th>
+                <td>영업사원ID (필수)</td>
+                <td><input type="text" name="userid" value=""></td>
+            </tr>
+            <tr>
+                <th>usernm</th>
+                <td>영업사원 이름 (필수)</td>
+                <td><input type="text" name="usernm" value=""></td>
+            </tr>
+            <tr>
+                <th>userphone</th>
+                <td>휴대폰번호 (숫자만) (필수)</td>
+                <td><input type="text" name="userphone" value=""></td>
+            </tr>
+            <tr>
+                <th>validyn</th>
+                <td>사용 여부 (필수)</td>
+                <td><select name="validyn"><option value="Y" selected>활성화</option><option value="N">비활성화</option></select></td>
+            </tr>
+            <tr>
+                <th>userpw</th>
+                <td>비밀번호 (영문·숫자·특수문자 8자 이상, 최초 등록 시에만 저장) (필수)</td>
+                <td><input type="text" name="userpw" value=""></td>
+            </tr>
+            <tr>
+                <th>branchid</th>
+                <td>지점ID (선택)</td>
+                <td><input type="text" name="branchid" value=""></td>
+            </tr>
+        </table>
+        <p><input type="submit" value="영업사원 관리 요청"></p>
+    </form>
+    <p><a href="index.html">목록으로</a></p>
+</body>
+</html>
