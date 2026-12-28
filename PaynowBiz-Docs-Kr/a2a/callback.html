@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>결과 수신 · 페이나우비즈 연동 가이드</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;color:#191f28;line-height:1.7;font-size:15px}
+a{color:#3182f6;text-decoration:none}a:hover{text-decoration:underline}
+header{height:56px;display:flex;align-items:center;padding:0 24px;border-bottom:1px solid #e5e8eb;position:sticky;top:0;background:#fff;z-index:2}
+header a{font-weight:700;color:#191f28;font-size:16px}
+.wrap{display:flex;max-width:1440px;margin:0 auto}
+nav.side{width:260px;flex:0 0 260px;padding:24px 16px;border-right:1px solid #f2f4f6;position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto;font-size:14px}
+nav.side .grp{margin:18px 0 6px;color:#8b95a1;font-size:12px;font-weight:700}
+nav.side a{display:block;padding:5px 10px;border-radius:6px;color:#4e5968}nav.side a.on{background:#e8f3ff;color:#1b64da;font-weight:700}
+main{flex:1;min-width:0;padding:32px 48px 80px;max-width:900px}
+aside.toc{width:220px;flex:0 0 220px;padding:32px 16px;position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto;font-size:13px}
+aside.toc .t{color:#8b95a1;font-weight:700;margin-bottom:8px}aside.toc a{display:block;padding:3px 0;color:#4e5968}aside.toc a.h3{padding-left:12px}
+h1{font-size:30px;margin:0 0 20px}h2{font-size:22px;margin:40px 0 12px;padding-top:8px;border-top:1px solid #f2f4f6}h3{font-size:18px;margin:28px 0 10px}
+table{border-collapse:collapse;width:100%;margin:12px 0 20px;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid #e5e8eb;padding:8px 10px;text-align:left;vertical-align:top}th{background:#f9fafb;white-space:nowrap}
+code{font-family:SFMono-Regular,Consolas,'Liberation Mono',Menlo,monospace;font-size:13px;background:#f2f4f6;padding:1px 5px;border-radius:4px}
+pre{position:relative;background:#f9fafb;border:1px solid #e5e8eb;border-radius:8px;padding:14px 16px;overflow-x:auto}pre code{background:none;padding:0;font-size:13px;line-height:1.6}
+pre .lang{position:absolute;top:6px;right:58px;font-size:11px;color:#8b95a1}pre button{position:absolute;top:4px;right:8px;font-size:11px;border:1px solid #d1d6db;background:#fff;border-radius:4px;padding:2px 8px;cursor:pointer}
+blockquote{margin:16px 0;padding:12px 16px;background:#f2f8ff;border-radius:8px;color:#333d4b}blockquote p{margin:0}
+img{max-width:100%;border:1px solid #f2f4f6;border-radius:8px}
+@media(max-width:1100px){aside.toc{display:none}}@media(max-width:760px){nav.side{display:none}main{padding:24px 20px}}
+</style></head>
+<body><header><a href="../README.html">페이나우비즈 연동 가이드</a></header>
+<div class="wrap"><nav class="side"><div class="grp">문서</div><a class="" href="../README.html">페이나우비즈 연동 가이드</a><div class="grp">시작하기</div><a class="" href="../noti/overview.html">노티 수신 서비스 개요</a><a class="" href="../noti/network.html">방화벽 및 IP 정보</a><div class="grp">노티 수신</div><a class="" href="../noti/parameters.html">노티 파라미터</a><a class="" href="../noti/hashdata.html">hashdata3 검증</a><a class="" href="../noti/samples.html">노티 수신 샘플</a><a class="" href="../noti/notes.html">현금결제와 주문번호</a><div class="grp">앱투앱·웹투앱</div><a class="" href="overview.html">앱투앱·웹투앱 개요</a><a class="" href="request.html">호출 URL과 보안</a><a class="" href="payment.html">결제 요청</a><a class="" href="cancel.html">결제 취소</a><a class="" href="transaction.html">거래내역 조회</a><a class="on" href="callback.html">결과 수신</a><a class="" href="integration.html">앱 호출 구현</a><a class="" href="samples.html">앱투앱 샘플</a><div class="grp">가맹점 API</div><a class="" href="../api/overview.html">가맹점 API 개요</a><a class="" href="../api/encryption.html">data 암호화 (JWE)</a><a class="" href="../api/register.html">등록 API</a><a class="" href="../api/inquiry.html">조회 API</a><a class="" href="../api/cancel.html">취소 API</a><a class="" href="../api/codes.html">응답 코드</a><a class="" href="../api/samples.html">API 샘플</a><div class="grp">공통 규격</div><a class="" href="../common/codes.html">결제 관련 코드</a></nav>
+<main><h1 id="결과-수신">결과 수신</h1>
+<p>결제·취소 요청에 <code>callbackurl</code>을 넣으면, 페이나우비즈 앱이 처리 결과를 <code>callbackurl</code>로 보내고 종료합니다.</p>
+<ul>
+<li>결과는 암호화하지 않고 URL 인코딩(UTF-8)한 <code>key=value</code> 형식으로 보냅니다.</li>
+<li><code>callbackurl</code>에 넣는 값과 앱 종료 후 동작은 호출 타입(<code>type</code>)과 OS에 따라 다릅니다. 아래 <a href="#앱-종료-후-동작">앱 종료 후 동작</a>을 참고하세요.</li>
+<li>앱이 비정상 종료되면 결과가 오지 않을 수 있고, 결과 값에는 위변조 검증값이 없습니다. <strong>결제 확정은 <a href="../noti/overview.html">노티</a>(hashdata3 검증)나 <a href="../api/inquiry.html">조회 API</a>로 확인하세요.</strong></li>
+</ul>
+<h2 id="앱-종료-후-동작">앱 종료 후 동작</h2>
+<table>
+<thead>
+<tr>
+<th>호출</th>
+<th><code>callbackurl</code></th>
+<th>앱 종료 후 동작</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>웹투앱 (<code>type=WEB</code>) Android, iOS</td>
+<td><code>http://</code>, <code>https://</code> URL</td>
+<td>페이나우비즈 앱이 해당 URL로 결제 결과를 <strong>POST</strong>로 보냅니다(앱에서 보내는 웹 요청). 앱이 종료된 뒤 별도의 페이지 이동은 없습니다.</td>
+</tr>
+<tr>
+<td>앱투앱 (<code>type=APP</code>) Android</td>
+<td><code>Y</code></td>
+<td>페이나우비즈 앱이 종료(<code>finish()</code>)되면서 자신을 호출한 가맹점 앱으로 돌아갑니다. <code>callbackurl=Y</code>로 설정해야 결과를 가맹점 앱에 Intent로 보냅니다.</td>
+</tr>
+<tr>
+<td>앱투앱 (<code>type=APP</code>) iOS</td>
+<td>가맹점 앱 스킴</td>
+<td>iOS에는 Android의 <code>finish()</code>처럼 "호출한 앱으로 돌아가는" 기능이 없습니다. <code>callbackurl</code>에 가맹점 앱 스킴을 넣어야 페이나우비즈 앱이 그 스킴을 실행해 가맹점 앱을 열고 결과를 전달합니다.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="웹투앱">웹투앱</h3>
+<ul>
+<li>결과는 가맹점 서버(<code>callbackurl</code>)로 POST되고, 사용자가 보던 웹 화면은 그대로입니다. 웹 화면은 사용자가 돌아왔을 때 가맹점 서버에 결과를 조회해 표시하세요.</li>
+<li><code>callbackurl</code>은 외부에서 접근할 수 있는 전체 URL이어야 합니다. <code>localhost</code>처럼 접근할 수 없는 URL은 쓸 수 없습니다.</li>
+</ul>
+<h3 id="앱투앱-android">앱투앱 Android</h3>
+<ul>
+<li>가맹점 앱으로 돌아가는 데는 별도 설정이 필요 없습니다. 결과를 받으려면 <code>callbackurl=Y</code>로 요청하세요.</li>
+<li>결과는 Intent로 전달됩니다. <code>startActivityForResult</code>(또는 Activity Result API)로 페이나우비즈 앱을 호출하고 돌려받은 Intent에서 결과를 읽으세요. <a href="integration.html#android-앱">앱 호출 구현</a>을 참고하세요.</li>
+</ul>
+<h3 id="앱투앱-ios">앱투앱 iOS</h3>
+<ul>
+<li>가맹점 앱 스킴을 <code>Info.plist</code>의 <code>CFBundleURLTypes</code>에 등록하고, 그 스킴을 <code>callbackurl</code>로 보내세요. (예: <code>myshop://paynowbiz/callback</code>)</li>
+<li>가맹점 앱은 스킴으로 열릴 때 받은 URL에서 결과를 읽습니다. <a href="integration.html#ios-앱">앱 호출 구현</a>을 참고하세요.</li>
+</ul>
+<h2 id="결과-파라미터">결과 파라미터</h2>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>일반결제</th>
+<th>간편결제</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>respcd</code></td>
+<td>필수</td>
+<td>필수</td>
+<td>응답 코드. <a href="#응답-코드">응답 코드</a></td>
+</tr>
+<tr>
+<td><code>respmsg</code></td>
+<td>필수</td>
+<td>필수</td>
+<td>응답 메시지</td>
+</tr>
+<tr>
+<td><code>version</code></td>
+<td>필수</td>
+<td>필수</td>
+<td>버전</td>
+</tr>
+<tr>
+<td><code>oid</code></td>
+<td>필수</td>
+<td>필수</td>
+<td>가맹점 주문번호</td>
+</tr>
+<tr>
+<td><code>paynowbiz_oid</code></td>
+<td>필수</td>
+<td>필수</td>
+<td>페이나우비즈 주문번호</td>
+</tr>
+<tr>
+<td><code>pay_type</code></td>
+<td>선택</td>
+<td>선택</td>
+<td>결제수단. <a href="#결제수단-코드">결제수단 코드</a></td>
+</tr>
+<tr>
+<td><code>tid</code></td>
+<td>필수</td>
+<td>필수</td>
+<td>토스페이먼츠 거래번호</td>
+</tr>
+<tr>
+<td><code>amount</code></td>
+<td>필수</td>
+<td>필수</td>
+<td>결제 금액</td>
+</tr>
+<tr>
+<td><code>vbv_eci</code></td>
+<td>선택</td>
+<td>선택</td>
+<td>카드 결제 방식. <a href="#결제-방식-코드">결제 방식 코드</a></td>
+</tr>
+<tr>
+<td><code>pay_plan_yn</code></td>
+<td>선택</td>
+<td>-</td>
+<td>분할결제 여부. Android <code>Y</code>·<code>N</code>, iOS <code>1</code>·<code>0</code></td>
+</tr>
+<tr>
+<td><code>pay_plan_list</code></td>
+<td>선택</td>
+<td>-</td>
+<td>분할결제 목록 (분할결제일 때만). 아래 참고</td>
+</tr>
+<tr>
+<td><code>reserved1</code> ~ <code>reserved5</code></td>
+<td>선택</td>
+<td>선택</td>
+<td>요청에 넣은 예약 필드</td>
+</tr>
+</tbody>
+</table>
+<h3 id="분할결제-목록">분할결제 목록</h3>
+<p>분할결제(<code>pay_plan_yn</code>이 <code>Y</code> 또는 <code>1</code>)일 때 결제 건마다 결제수단, 거래번호, 금액, 결제 방식을 돌려줍니다.</p>
+<table>
+<thead>
+<tr>
+<th>OS</th>
+<th>형식</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Android</td>
+<td><code>pay_type:tid:amount:vbv_eci</code>를 세로선(파이프 문자)으로 이어 붙인 문자열</td>
+</tr>
+<tr>
+<td>iOS</td>
+<td><code>[{pay_type, tid, amount, vbv_eci}]</code> 배열</td>
+</tr>
+</tbody>
+</table>
+<h3 id="needpaymentinfoy일-때">needpaymentinfo=Y일 때</h3>
+<p>요청에 <code>needpaymentinfo=Y</code>를 넣으면 마스킹된 카드번호(<code>cardno</code>), 카드 승인번호(<code>authno</code>), 승인일시(<code>authdate</code>)를 예약 필드로 돌려줍니다.</p>
+<pre><code class="language-json">{&quot;cardno&quot;:&quot;12345678****123&quot;,&quot;authno&quot;:&quot;12345678&quot;,&quot;authdate&quot;:&quot;2023-09-04T15:05:22&quot;}
+</code></pre>
+<h2 id="결과-예">결과 예</h2>
+<p>결제 승인 (분할결제)</p>
+<pre><code class="language-text">respcd=0000&amp;respmsg=%EA%B2%B0%EC%A0%9C+%EC%84%B1%EA%B3%B5&amp;version=1.0&amp;oid=oid000000000&amp;paynowbiz_oid=oid000000001&amp;amount=10000&amp;pay_plan_yn=Y&amp;pay_plan_list=SC0010:tid00000000000001:5000:010|SC0100:tid00000000000002:3000:|SC0010:tid00000000000003:2000:020&amp;reserved1=reserved1&amp;reserved2=reserved2&amp;reserved3=reserved3&amp;reserved4=reserved4&amp;reserved5=reserved5
+</code></pre>
+<p>취소 완료</p>
+<pre><code class="language-text">respcd=0000&amp;respmsg=%EA%B2%B0%EC%A0%9C+%EC%84%B1%EA%B3%B5&amp;version=1.0&amp;oid=oid000000000&amp;paynowbiz_oid=oid000000001&amp;amount=10000&amp;tid=tid00000000000001
+</code></pre>
+<h2 id="응답-코드">응답 코드</h2>
+<table>
+<thead>
+<tr>
+<th><code>respcd</code></th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>0000</code></td>
+<td>결제(취소) 성공</td>
+</tr>
+<tr>
+<td><code>0100</code></td>
+<td>사용자 취소</td>
+</tr>
+<tr>
+<td><code>1000</code></td>
+<td>인증 실패</td>
+</tr>
+<tr>
+<td><code>1001</code></td>
+<td>결제 실패</td>
+</tr>
+<tr>
+<td><code>2000</code></td>
+<td>필수값 누락</td>
+</tr>
+<tr>
+<td><code>9999</code></td>
+<td>정의되지 않은 오류</td>
+</tr>
+</tbody>
+</table>
+<h2 id="결제수단-코드">결제수단 코드</h2>
+<table>
+<thead>
+<tr>
+<th><code>pay_type</code></th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SC0010</code></td>
+<td>카드 결제</td>
+</tr>
+<tr>
+<td><code>SC0100</code></td>
+<td>현금 결제</td>
+</tr>
+</tbody>
+</table>
+<h2 id="결제-방식-코드">결제 방식 코드</h2>
+<table>
+<thead>
+<tr>
+<th><code>vbv_eci</code></th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>010</code></td>
+<td>key-in</td>
+</tr>
+<tr>
+<td><code>020</code></td>
+<td>swipe</td>
+</tr>
+<tr>
+<td><code>030</code></td>
+<td>IC Chip</td>
+</tr>
+</tbody>
+</table></main>
+<aside class="toc"><div class="t">이 페이지 목차</div><a class="h2" href="#앱-종료-후-동작">앱 종료 후 동작</a><a class="h3" href="#웹투앱">웹투앱</a><a class="h3" href="#앱투앱-android">앱투앱 Android</a><a class="h3" href="#앱투앱-ios">앱투앱 iOS</a><a class="h2" href="#결과-파라미터">결과 파라미터</a><a class="h3" href="#분할결제-목록">분할결제 목록</a><a class="h3" href="#needpaymentinfoy일-때">needpaymentinfo=Y일 때</a><a class="h2" href="#결과-예">결과 예</a><a class="h2" href="#응답-코드">응답 코드</a><a class="h2" href="#결제수단-코드">결제수단 코드</a><a class="h2" href="#결제-방식-코드">결제 방식 코드</a></aside></div>
+<script>
+document.querySelectorAll('pre > code').forEach(function(c){var p=c.parentNode;var m=(c.className||'').match(/language-(\w+)/);
+if(m){var l=document.createElement('span');l.className='lang';l.textContent=m[1];p.appendChild(l);}
+var b=document.createElement('button');b.textContent='복사';b.onclick=function(){navigator.clipboard.writeText(c.innerText);b.textContent='복사됨';setTimeout(function(){b.textContent='복사'},1200)};p.appendChild(b);});
+</script></body></html>
