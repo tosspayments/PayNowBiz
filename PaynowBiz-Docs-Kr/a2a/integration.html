@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>앱 호출 구현 · 페이나우비즈 연동 가이드</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;color:#191f28;line-height:1.7;font-size:15px}
+a{color:#3182f6;text-decoration:none}a:hover{text-decoration:underline}
+header{height:56px;display:flex;align-items:center;padding:0 24px;border-bottom:1px solid #e5e8eb;position:sticky;top:0;background:#fff;z-index:2}
+header a{font-weight:700;color:#191f28;font-size:16px}
+.wrap{display:flex;max-width:1440px;margin:0 auto}
+nav.side{width:260px;flex:0 0 260px;padding:24px 16px;border-right:1px solid #f2f4f6;position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto;font-size:14px}
+nav.side .grp{margin:18px 0 6px;color:#8b95a1;font-size:12px;font-weight:700}
+nav.side a{display:block;padding:5px 10px;border-radius:6px;color:#4e5968}nav.side a.on{background:#e8f3ff;color:#1b64da;font-weight:700}
+main{flex:1;min-width:0;padding:32px 48px 80px;max-width:900px}
+aside.toc{width:220px;flex:0 0 220px;padding:32px 16px;position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto;font-size:13px}
+aside.toc .t{color:#8b95a1;font-weight:700;margin-bottom:8px}aside.toc a{display:block;padding:3px 0;color:#4e5968}aside.toc a.h3{padding-left:12px}
+h1{font-size:30px;margin:0 0 20px}h2{font-size:22px;margin:40px 0 12px;padding-top:8px;border-top:1px solid #f2f4f6}h3{font-size:18px;margin:28px 0 10px}
+table{border-collapse:collapse;width:100%;margin:12px 0 20px;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid #e5e8eb;padding:8px 10px;text-align:left;vertical-align:top}th{background:#f9fafb;white-space:nowrap}
+code{font-family:SFMono-Regular,Consolas,'Liberation Mono',Menlo,monospace;font-size:13px;background:#f2f4f6;padding:1px 5px;border-radius:4px}
+pre{position:relative;background:#f9fafb;border:1px solid #e5e8eb;border-radius:8px;padding:14px 16px;overflow-x:auto}pre code{background:none;padding:0;font-size:13px;line-height:1.6}
+pre .lang{position:absolute;top:6px;right:58px;font-size:11px;color:#8b95a1}pre button{position:absolute;top:4px;right:8px;font-size:11px;border:1px solid #d1d6db;background:#fff;border-radius:4px;padding:2px 8px;cursor:pointer}
+blockquote{margin:16px 0;padding:12px 16px;background:#f2f8ff;border-radius:8px;color:#333d4b}blockquote p{margin:0}
+img{max-width:100%;border:1px solid #f2f4f6;border-radius:8px}
+@media(max-width:1100px){aside.toc{display:none}}@media(max-width:760px){nav.side{display:none}main{padding:24px 20px}}
+</style></head>
+<body><header><a href="../README.html">페이나우비즈 연동 가이드</a></header>
+<div class="wrap"><nav class="side"><div class="grp">문서</div><a class="" href="../README.html">페이나우비즈 연동 가이드</a><div class="grp">시작하기</div><a class="" href="../noti/overview.html">노티 수신 서비스 개요</a><a class="" href="../noti/network.html">방화벽 및 IP 정보</a><div class="grp">노티 수신</div><a class="" href="../noti/parameters.html">노티 파라미터</a><a class="" href="../noti/hashdata.html">hashdata3 검증</a><a class="" href="../noti/samples.html">노티 수신 샘플</a><a class="" href="../noti/notes.html">현금결제와 주문번호</a><div class="grp">앱투앱·웹투앱</div><a class="" href="overview.html">앱투앱·웹투앱 개요</a><a class="" href="request.html">호출 URL과 보안</a><a class="" href="payment.html">결제 요청</a><a class="" href="cancel.html">결제 취소</a><a class="" href="transaction.html">거래내역 조회</a><a class="" href="callback.html">결과 수신</a><a class="on" href="integration.html">앱 호출 구현</a><a class="" href="samples.html">앱투앱 샘플</a><div class="grp">가맹점 API</div><a class="" href="../api/overview.html">가맹점 API 개요</a><a class="" href="../api/encryption.html">data 암호화 (JWE)</a><a class="" href="../api/register.html">등록 API</a><a class="" href="../api/inquiry.html">조회 API</a><a class="" href="../api/cancel.html">취소 API</a><a class="" href="../api/codes.html">응답 코드</a><a class="" href="../api/samples.html">API 샘플</a><div class="grp">공통 규격</div><a class="" href="../common/codes.html">결제 관련 코드</a></nav>
+<main><h1 id="앱-호출-구현">앱 호출 구현</h1>
+<p>가맹점 서버에서 만든 호출 URL로 페이나우비즈 앱을 여는 방법과, 앱이 설치되어 있지 않을 때의 처리를 설명합니다.</p>
+<p>호출 URL에는 certkey로 만든 값이 들어가므로 가맹점 서버에서 만들어야 합니다. 앱·웹은 서버에서 URL을 받아 아래 방법으로 호출합니다. 호출할 때마다 URL을 새로 받아야 합니다. (<code>nonce</code>는 한 번만 쓸 수 있습니다)</p>
+<h2 id="android-앱">Android 앱</h2>
+<p>앱투앱 Android는 <code>callbackurl=Y</code>로 요청하면 페이나우비즈 앱이 종료(<code>finish()</code>)되면서 가맹점 앱으로 돌아오고, 결과를 Intent로 전달합니다. 결과를 받으려면 <code>startActivityForResult</code>로 호출합니다.</p>
+<pre><code class="language-java">private static final int REQUEST_PAYNOWBIZ = 1001;
+
+try {
+    startActivityForResult(new Intent(Intent.ACTION_VIEW, Uri.parse(appUrl)), REQUEST_PAYNOWBIZ);
+} catch (ActivityNotFoundException e) {
+    // 페이나우비즈 앱 미설치 : 스토어로 이동
+    startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(&quot;market://details?id=com.lguopg.paynowauth&quot;)));
+}
+
+@Override
+protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+    super.onActivityResult(requestCode, resultCode, data);
+    if (requestCode == REQUEST_PAYNOWBIZ &amp;&amp; data != null &amp;&amp; data.getExtras() != null) {
+        Bundle result = data.getExtras();      // respcd, respmsg, oid, paynowbiz_oid, tid, amount ...
+    }
+}
+</code></pre>
+<p>Android 11(API 30) 이상은 <code>AndroidManifest.xml</code>에 호출할 스킴을 선언해야 합니다.</p>
+<pre><code class="language-xml">&lt;queries&gt;
+    &lt;intent&gt;
+        &lt;action android:name=&quot;android.intent.action.VIEW&quot; /&gt;
+        &lt;data android:scheme=&quot;paynowauth&quot; /&gt;
+    &lt;/intent&gt;
+    &lt;intent&gt;
+        &lt;action android:name=&quot;android.intent.action.VIEW&quot; /&gt;
+        &lt;data android:scheme=&quot;paynow&quot; /&gt;
+    &lt;/intent&gt;
+&lt;/queries&gt;
+</code></pre>
+<h2 id="ios-앱">iOS 앱</h2>
+<p>iOS에는 호출한 앱으로 돌아가는 기능이 없으므로, <code>callbackurl</code>에 가맹점 앱 스킴(예: <code>myshop://paynowbiz/callback</code>)을 넣어 결과를 받습니다. 스킴은 <code>CFBundleURLTypes</code>에 등록합니다.</p>
+<pre><code class="language-xml">&lt;key&gt;CFBundleURLTypes&lt;/key&gt;
+&lt;array&gt;
+    &lt;dict&gt;
+        &lt;key&gt;CFBundleURLSchemes&lt;/key&gt;
+        &lt;array&gt;
+            &lt;string&gt;myshop&lt;/string&gt;
+        &lt;/array&gt;
+    &lt;/dict&gt;
+&lt;/array&gt;
+</code></pre>
+<pre><code class="language-swift">// SwiftUI : 가맹점 앱 스킴으로 열리면 결과를 읽습니다.
+.onOpenURL { url in
+    let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+    // respcd, respmsg, oid, paynowbiz_oid, tid, amount ...
+}
+</code></pre>
+<p><code>canOpenURL</code>로 설치 여부를 확인하려면 <code>Info.plist</code>의 <code>LSApplicationQueriesSchemes</code>에 스킴을 등록해야 합니다. 등록하지 않으면 앱이 설치되어 있어도 <code>false</code>가 돌아옵니다.</p>
+<pre><code class="language-xml">&lt;key&gt;LSApplicationQueriesSchemes&lt;/key&gt;
+&lt;array&gt;
+    &lt;string&gt;paynowauth&lt;/string&gt;
+    &lt;string&gt;paynow&lt;/string&gt;
+&lt;/array&gt;
+</code></pre>
+<pre><code class="language-swift">if UIApplication.shared.canOpenURL(url) {
+    UIApplication.shared.open(url)
+} else {
+    // 페이나우비즈 앱 미설치 : App Store로 이동 (인증 앱)
+    UIApplication.shared.open(URL(string: &quot;https://apps.apple.com/kr/app/id1261678163&quot;)!)
+}
+</code></pre>
+<h2 id="모바일-웹-웹투앱">모바일 웹 (웹투앱)</h2>
+<p>웹투앱은 <code>callbackurl</code>에 <code>http://</code>, <code>https://</code> URL을 넣습니다. 결제 결과는 페이나우비즈 앱이 그 URL로 POST로 보내고, 앱이 종료된 뒤 웹 화면은 이동하지 않습니다. 사용자가 브라우저로 돌아오면 가맹점 서버에 결과를 조회해 표시하세요.</p>
+<p>Android Chrome은 <code>intent://</code> 형식으로 호출하면 앱이 없을 때 스토어로 이동합니다. iOS Safari는 앱 설치 여부를 알 수 없으므로, 호출 뒤 일정 시간 안에 페이지가 그대로 있으면 미설치로 보고 App Store 이동을 안내합니다.</p>
+<pre><code class="language-javascript">// appUrl : 가맹점 서버에서 받은 호출 URL (paynowauth:// 또는 paynow://)
+function callPaynowBiz(appUrl) {
+    var auth = appUrl.indexOf(&quot;paynowauth://&quot;) === 0;
+    var scheme = auth ? &quot;paynowauth&quot; : &quot;paynow&quot;;
+    var pkg = auth ? &quot;com.lguopg.paynowauth&quot; : &quot;com.lguopg.paynow&quot;;
+    var appStore = auth ? &quot;https://apps.apple.com/kr/app/id1261678163&quot; : &quot;https://apps.apple.com/kr/app/id640949462&quot;;
+    var ua = navigator.userAgent.toLowerCase();
+
+    if (ua.indexOf(&quot;android&quot;) &gt; -1) {
+        // Android : intent:// 로 바꾸고 패키지를 지정 (앱이 없으면 스토어로 이동)
+        location.href = &quot;intent://&quot; + appUrl.substring(scheme.length + 3)
+            + &quot;#Intent;scheme=&quot; + scheme + &quot;;action=android.intent.action.VIEW;&quot;
+            + &quot;category=android.intent.category.BROWSABLE;package=&quot; + pkg + &quot;;end&quot;;
+    } else if (ua.indexOf(&quot;iphone&quot;) &gt; -1 || ua.indexOf(&quot;ipad&quot;) &gt; -1) {
+        // iOS : 앱이 없으면 잠시 오류 팝업이 보인 뒤 App Store 이동을 안내
+        var clickedAt = +new Date();
+        setTimeout(function () {
+            if (+new Date() - clickedAt &lt; 2000 &amp;&amp; !document.hidden) {
+                if (confirm(&quot;페이나우비즈 앱이 설치되어 있지 않습니다. 설치 페이지로 이동하시겠습니까?&quot;)) {
+                    location.href = appStore;
+                }
+            }
+        }, 1500);
+        location.href = appUrl;
+    } else {
+        location.href = appUrl;
+    }
+}
+</code></pre>
+<p>웹뷰에서 호출하는 경우, 웹뷰가 <code>paynowauth://</code>, <code>paynow://</code>, <code>intent://</code> URL을 직접 열지 못할 수 있습니다. 가맹점 앱의 웹뷰에서 이 URL을 가로채 위 <a href="#android-앱">Android 앱</a>, <a href="#ios-앱">iOS 앱</a> 방식으로 호출하세요.</p>
+<h2 id="스토어-링크">스토어 링크</h2>
+<table>
+<thead>
+<tr>
+<th>앱</th>
+<th>Android</th>
+<th>iOS</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>인증 앱 (<code>paynowauth</code>)</td>
+<td><code>com.lguopg.paynowauth</code> · <a href="https://play.google.com/store/apps/details?id=com.lguopg.paynowauth&amp;hl=ko-KR">Google Play</a></td>
+<td><a href="https://apps.apple.com/kr/app/id1261678163">App Store</a></td>
+</tr>
+<tr>
+<td>미인증 앱 (<code>paynow</code>)</td>
+<td><code>com.lguopg.paynow</code> · <a href="https://play.google.com/store/apps/details?id=com.lguopg.paynow&amp;hl=ko-KR">Google Play</a></td>
+<td><a href="https://apps.apple.com/kr/app/id640949462">App Store</a></td>
+</tr>
+</tbody>
+</table></main>
+<aside class="toc"><div class="t">이 페이지 목차</div><a class="h2" href="#android-앱">Android 앱</a><a class="h2" href="#ios-앱">iOS 앱</a><a class="h2" href="#모바일-웹-웹투앱">모바일 웹 (웹투앱)</a><a class="h2" href="#스토어-링크">스토어 링크</a></aside></div>
+<script>
+document.querySelectorAll('pre > code').forEach(function(c){var p=c.parentNode;var m=(c.className||'').match(/language-(\w+)/);
+if(m){var l=document.createElement('span');l.className='lang';l.textContent=m[1];p.appendChild(l);}
+var b=document.createElement('button');b.textContent='복사';b.onclick=function(){navigator.clipboard.writeText(c.innerText);b.textContent='복사됨';setTimeout(function(){b.textContent='복사'},1200)};p.appendChild(b);});
+</script></body></html>

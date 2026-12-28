@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>API 샘플 · 페이나우비즈 연동 가이드</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;color:#191f28;line-height:1.7;font-size:15px}
+a{color:#3182f6;text-decoration:none}a:hover{text-decoration:underline}
+header{height:56px;display:flex;align-items:center;padding:0 24px;border-bottom:1px solid #e5e8eb;position:sticky;top:0;background:#fff;z-index:2}
+header a{font-weight:700;color:#191f28;font-size:16px}
+.wrap{display:flex;max-width:1440px;margin:0 auto}
+nav.side{width:260px;flex:0 0 260px;padding:24px 16px;border-right:1px solid #f2f4f6;position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto;font-size:14px}
+nav.side .grp{margin:18px 0 6px;color:#8b95a1;font-size:12px;font-weight:700}
+nav.side a{display:block;padding:5px 10px;border-radius:6px;color:#4e5968}nav.side a.on{background:#e8f3ff;color:#1b64da;font-weight:700}
+main{flex:1;min-width:0;padding:32px 48px 80px;max-width:900px}
+aside.toc{width:220px;flex:0 0 220px;padding:32px 16px;position:sticky;top:56px;height:calc(100vh - 56px);overflow-y:auto;font-size:13px}
+aside.toc .t{color:#8b95a1;font-weight:700;margin-bottom:8px}aside.toc a{display:block;padding:3px 0;color:#4e5968}aside.toc a.h3{padding-left:12px}
+h1{font-size:30px;margin:0 0 20px}h2{font-size:22px;margin:40px 0 12px;padding-top:8px;border-top:1px solid #f2f4f6}h3{font-size:18px;margin:28px 0 10px}
+table{border-collapse:collapse;width:100%;margin:12px 0 20px;font-size:14px;display:block;overflow-x:auto}
+th,td{border:1px solid #e5e8eb;padding:8px 10px;text-align:left;vertical-align:top}th{background:#f9fafb;white-space:nowrap}
+code{font-family:SFMono-Regular,Consolas,'Liberation Mono',Menlo,monospace;font-size:13px;background:#f2f4f6;padding:1px 5px;border-radius:4px}
+pre{position:relative;background:#f9fafb;border:1px solid #e5e8eb;border-radius:8px;padding:14px 16px;overflow-x:auto}pre code{background:none;padding:0;font-size:13px;line-height:1.6}
+pre .lang{position:absolute;top:6px;right:58px;font-size:11px;color:#8b95a1}pre button{position:absolute;top:4px;right:8px;font-size:11px;border:1px solid #d1d6db;background:#fff;border-radius:4px;padding:2px 8px;cursor:pointer}
+blockquote{margin:16px 0;padding:12px 16px;background:#f2f8ff;border-radius:8px;color:#333d4b}blockquote p{margin:0}
+img{max-width:100%;border:1px solid #f2f4f6;border-radius:8px}
+@media(max-width:1100px){aside.toc{display:none}}@media(max-width:760px){nav.side{display:none}main{padding:24px 20px}}
+</style></head>
+<body><header><a href="../README.html">페이나우비즈 연동 가이드</a></header>
+<div class="wrap"><nav class="side"><div class="grp">문서</div><a class="" href="../README.html">페이나우비즈 연동 가이드</a><div class="grp">시작하기</div><a class="" href="../noti/overview.html">노티 수신 서비스 개요</a><a class="" href="../noti/network.html">방화벽 및 IP 정보</a><div class="grp">노티 수신</div><a class="" href="../noti/parameters.html">노티 파라미터</a><a class="" href="../noti/hashdata.html">hashdata3 검증</a><a class="" href="../noti/samples.html">노티 수신 샘플</a><a class="" href="../noti/notes.html">현금결제와 주문번호</a><div class="grp">앱투앱·웹투앱</div><a class="" href="../a2a/overview.html">앱투앱·웹투앱 개요</a><a class="" href="../a2a/request.html">호출 URL과 보안</a><a class="" href="../a2a/payment.html">결제 요청</a><a class="" href="../a2a/cancel.html">결제 취소</a><a class="" href="../a2a/transaction.html">거래내역 조회</a><a class="" href="../a2a/callback.html">결과 수신</a><a class="" href="../a2a/integration.html">앱 호출 구현</a><a class="" href="../a2a/samples.html">앱투앱 샘플</a><div class="grp">가맹점 API</div><a class="" href="overview.html">가맹점 API 개요</a><a class="" href="encryption.html">data 암호화 (JWE)</a><a class="" href="register.html">등록 API</a><a class="" href="inquiry.html">조회 API</a><a class="" href="cancel.html">취소 API</a><a class="" href="codes.html">응답 코드</a><a class="on" href="samples.html">API 샘플</a><div class="grp">공통 규격</div><a class="" href="../common/codes.html">결제 관련 코드</a></nav>
+<main><h1 id="api-샘플">API 샘플</h1>
+<p>가맹점 API V2 샘플은 4개 언어로 제공합니다. 언어와 관계없이 화면 구성과 요청 항목이 같습니다.</p>
+<h2 id="샘플-파일">샘플 파일</h2>
+<p>언어별 샘플 패키지입니다. zip을 받아 압축을 풀면 바로 쓸 수 있습니다. 저장소의 <a href="https://github.com/tosspayments/PayNowBiz/tree/main/Samples">Samples 폴더</a>에서도 받을 수 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>언어</th>
+<th>샘플 패키지</th>
+<th>공통 파일</th>
+<th>실행 환경</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PHP</td>
+<td><a href="https://github.com/tosspayments/PayNowBiz/raw/main/Samples/php/api/paynowbiz-php-api.zip">paynowbiz-php-api.zip</a></td>
+<td><code>paynowbiz_api.php</code></td>
+<td>PHP 7.1 이상, openssl·curl 확장</td>
+</tr>
+<tr>
+<td>Java (JSP)</td>
+<td><a href="https://github.com/tosspayments/PayNowBiz/raw/main/Samples/java/api/paynowbiz-java-api.zip">paynowbiz-java-api.zip</a></td>
+<td><code>WEB-INF/paynowbiz_api.jspf</code></td>
+<td>JDK 8u161 이상, JSP 2.1 이상</td>
+</tr>
+<tr>
+<td>ASP.NET (C#)</td>
+<td><a href="https://github.com/tosspayments/PayNowBiz/raw/main/Samples/dotnet/api/paynowbiz-dotnet-api.zip">paynowbiz-dotnet-api.zip</a></td>
+<td><code>App_Code/PaynowBizApi.cs</code>, <code>web.config</code></td>
+<td>.NET Framework 4.7 이상 (웹 사이트 프로젝트)</td>
+</tr>
+<tr>
+<td>Classic ASP</td>
+<td><a href="https://github.com/tosspayments/PayNowBiz/raw/main/Samples/asp/api/paynowbiz-asp-api.zip">paynowbiz-asp-api.zip</a></td>
+<td><code>paynowbiz_api.asp</code></td>
+<td>IIS, .NET Framework 3.5 기능 설치</td>
+</tr>
+</tbody>
+</table>
+<p>기능마다 요청 화면 <code>{기능}_req.html</code>과 API를 호출하는 결과 페이지 <code>{기능}_result.{확장자}</code>가 있습니다. <code>index.html</code>에서 기능을 고릅니다.</p>
+<table>
+<thead>
+<tr>
+<th>기능</th>
+<th>요청 화면</th>
+<th><code>{기능}</code></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>지점 관리</td>
+<td><code>branch_req.html</code></td>
+<td><code>branch</code></td>
+</tr>
+<tr>
+<td>영업사원 관리</td>
+<td><code>member_req.html</code></td>
+<td><code>member</code></td>
+</tr>
+<tr>
+<td>거래처(고객) 관리</td>
+<td><code>customer_req.html</code></td>
+<td><code>customer</code></td>
+</tr>
+<tr>
+<td>상품 관리</td>
+<td><code>goods_req.html</code></td>
+<td><code>goods</code></td>
+</tr>
+<tr>
+<td>거래내역 조회</td>
+<td><code>payments_req.html</code></td>
+<td><code>payments</code></td>
+</tr>
+<tr>
+<td>정산내역 조회</td>
+<td><code>settlements_req.html</code></td>
+<td><code>settlements</code></td>
+</tr>
+<tr>
+<td>결제 취소 - 페이나우비즈 주문번호</td>
+<td><code>cancel_req.html</code></td>
+<td><code>cancel</code></td>
+</tr>
+<tr>
+<td>결제 취소 - 상점 주문번호 (현금 제외)</td>
+<td><code>shopoid_cancel_req.html</code></td>
+<td><code>cancelShopOid</code></td>
+</tr>
+<tr>
+<td>부분취소</td>
+<td><code>partcancel_req.html</code></td>
+<td><code>partCancel</code></td>
+</tr>
+</tbody>
+</table>
+<p>모든 파일은 UTF-8로 저장되어 있습니다. ASP.NET의 <code>.cs</code>, <code>.aspx</code> 파일은 BOM이 있는 UTF-8입니다.</p>
+<h2 id="적용-방법">적용 방법</h2>
+<ol>
+<li>언어별 폴더를 웹 서버에 올립니다.</li>
+<li>공통 파일에 상점 ID와 certkey를 넣습니다.</li>
+</ol>
+<table>
+<thead>
+<tr>
+<th>언어</th>
+<th>설정 위치</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PHP</td>
+<td><code>define("PAYNOWBIZ_MERTID", "")</code>, <code>define("PAYNOWBIZ_CERTKEY", "")</code></td>
+</tr>
+<tr>
+<td>JSP</td>
+<td><code>WEB-INF/paynowbiz_api.jspf</code>의 <code>PAYNOWBIZ_MERTID</code>, <code>PAYNOWBIZ_CERTKEY</code></td>
+</tr>
+<tr>
+<td>ASP.NET</td>
+<td><code>PaynowBizApi.MERTID</code>, <code>PaynowBizApi.CERTKEY</code></td>
+</tr>
+<tr>
+<td>Classic ASP</td>
+<td><code>Const PAYNOWBIZ_MERTID</code>, <code>Const PAYNOWBIZ_CERTKEY</code></td>
+</tr>
+</tbody>
+</table>
+<ol>
+<li><code>index.html</code>을 열어 기능을 골라 요청합니다. 결과 페이지는 API 응답(JSON)을 그대로 출력합니다.</li>
+</ol>
+<h2 id="처리-흐름">처리 흐름</h2>
+<pre><code class="language-text">1. 요청 평문(JSON) 만들기  → reqid(한국 시각 17자리), certkey, 기능별 항목
+2. data 암호화             → 토스페이먼츠 공개키로 JWE (RSA-OAEP-256 + A256GCM)
+3. API 호출                → POST https://paynowbiz-api.tosspayments.com/2/v2/{mertid}/{기능}, 본문 data=&lt;JWE&gt;
+4. 응답 확인               → result.status (전체 취소는 result.result.code도 확인, 부분취소 오류는 result.status·result.msg)
+</code></pre>
+<p>공통 파일의 함수는 아래와 같습니다. 가맹점 시스템에 옮길 때는 공통 파일을 그대로 쓰고, 요청 평문을 만드는 부분만 바꾸면 됩니다.</p>
+<table>
+<thead>
+<tr>
+<th>언어</th>
+<th>reqid</th>
+<th>암호화</th>
+<th>API 호출</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PHP</td>
+<td><code>paynowbiz_reqid()</code></td>
+<td><code>paynowbiz_encrypt_data($json)</code></td>
+<td><code>paynowbiz_api($function, $json)</code></td>
+</tr>
+<tr>
+<td>JSP</td>
+<td><code>paynowbizReqid()</code></td>
+<td><code>paynowbizEncryptData(json)</code></td>
+<td><code>paynowbizApi(function, json)</code></td>
+</tr>
+<tr>
+<td>ASP.NET</td>
+<td><code>PaynowBizApi.Reqid()</code></td>
+<td><code>PaynowBizApi.EncryptData(json)</code></td>
+<td><code>PaynowBizApi.Call(function, json)</code></td>
+</tr>
+<tr>
+<td>Classic ASP</td>
+<td><code>PNB_Reqid()</code></td>
+<td><code>PNB_EncryptData(json)</code></td>
+<td><code>PaynowBizApi(func, json)</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="언어별-참고-사항">언어별 참고 사항</h2>
+<h3 id="php">PHP</h3>
+<ul>
+<li><code>openssl_public_encrypt()</code>의 OAEP는 SHA-1만 지원하므로, OAEP 인코딩을 직접 한 뒤 <code>OPENSSL_NO_PADDING</code>으로 암호화합니다.</li>
+<li>요청 평문은 <code>json_encode()</code>로 만듭니다.</li>
+</ul>
+<h3 id="jsp">JSP</h3>
+<ul>
+<li>공통 파일은 <code>WEB-INF/paynowbiz_api.jspf</code>에 있고, <code>&lt;%@ include file="/WEB-INF/paynowbiz_api.jspf" %&gt;</code>로 포함합니다.</li>
+<li><code>.jspf</code> 파일은 JSP로 실행되지 않고 일반 파일로 내려가므로, 웹 경로에 두면 certkey가 담긴 소스가 외부에 그대로 노출됩니다. 반드시 웹 애플리케이션 루트의 <code>WEB-INF</code> 아래에 두세요.</li>
+<li><code>JSP</code> 폴더는 웹 애플리케이션 루트 기준입니다. 다른 웹 애플리케이션의 하위 폴더에 올리는 경우, <code>WEB-INF/paynowbiz_api.jspf</code>는 그 웹 애플리케이션 루트의 <code>WEB-INF</code> 폴더로 옮기세요. 하위 폴더 안의 <code>WEB-INF</code>는 보호되지 않습니다.</li>
+<li>RSA-OAEP는 <code>OAEPParameterSpec</code>으로 OAEP·MGF1 해시를 모두 SHA-256으로 지정합니다.</li>
+<li>JDK 8u161 미만은 AES-256이 기본으로 막혀 있습니다. JDK를 올려 주세요.</li>
+</ul>
+<h3 id="aspnet">ASP.NET</h3>
+<ul>
+<li><code>App_Code/PaynowBizApi.cs</code>는 웹 사이트 프로젝트에서 자동으로 컴파일됩니다. 웹 응용 프로그램 프로젝트라면 이 파일을 프로젝트에 추가하세요.</li>
+<li>.NET Framework에는 AES-GCM API가 없고, OAEP(SHA-256) 공개키 암호화도 지원하지 않습니다. 샘플은 OAEP 인코딩과 GCM을 직접 구현했고, RSA 계산에 <code>System.Numerics.BigInteger</code>를 씁니다. <code>web.config</code>에 <code>System.Numerics</code> 참조가 있습니다.</li>
+</ul>
+<h3 id="classic-asp">Classic ASP</h3>
+<ul>
+<li>암호화는 <code>paynowbiz_api.asp</code> 안의 JScript 블록(<code>&lt;script language="JScript" runat="server"&gt;</code>)에서 합니다. VBScript 페이지에서 <code>PNB_EncryptData</code>, <code>PNB_Reqid</code>를 그대로 호출할 수 있습니다.</li>
+<li>SHA-256, AES, 난수는 .NET Framework COM 개체를 사용하므로 서버에 .NET Framework 3.5 기능이 설치되어 있어야 합니다.</li>
+<li>RSA 계산을 스크립트로 하므로 다른 언어보다 요청 처리 시간이 깁니다.</li>
+<li><code>Option Explicit</code>은 공통 파일 맨 앞에 있습니다. 페이지에서 쓰는 변수는 <code>Dim</code>으로 선언하세요.</li>
+<li>공통 파일을 포함하는 페이지는 <code>CodePage="65001"</code>(UTF-8)이어야 합니다.</li>
+</ul>
+<h2 id="요청-평문을-만들-때">요청 평문을 만들 때</h2>
+<ul>
+<li>JSP, ASP.NET, Classic ASP 샘플은 문자열을 이어 붙여 JSON을 만듭니다. 값에 큰따옴표(<code>"</code>)나 역슬래시(<code>\</code>)가 들어갈 수 있으면 JSON 라이브러리를 쓰거나 이스케이프하세요.</li>
+<li>선택 항목은 빈 문자열로 보냅니다.</li>
+<li>샘플의 등록 요청은 <code>list</code>에 한 건만 넣습니다. 여러 건을 등록할 때는 <code>list</code> 배열에 항목을 추가하세요.</li>
+</ul>
+<h2 id="v1-샘플에서-바뀐-점">V1 샘플에서 바뀐 점</h2>
+<table>
+<thead>
+<tr>
+<th>항목</th>
+<th>V1 샘플</th>
+<th>V2 샘플</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>API 주소</td>
+<td><code>upaynowapi.tosspayments.com/2/v1/</code></td>
+<td><code>paynowbiz-api.tosspayments.com/2/v2/</code></td>
+</tr>
+<tr>
+<td>암호화</td>
+<td>apikey로 AES-128-CBC</td>
+<td>토스페이먼츠 공개키로 JWE</td>
+</tr>
+<tr>
+<td>상점 ID·certkey</td>
+<td>요청 화면에서 입력</td>
+<td>공통 파일에 설정 (화면에 노출하지 않음, JSP는 <code>WEB-INF</code> 아래)</td>
+</tr>
+<tr>
+<td>암호화키 입력</td>
+<td>있음</td>
+<td>없음</td>
+</tr>
+<tr>
+<td>지원 언어</td>
+<td>PHP, JSP, ASP.NET, VB, VB6</td>
+<td>PHP, JSP, ASP.NET, Classic ASP</td>
+</tr>
+<tr>
+<td>응답 출력</td>
+<td>문자열</td>
+<td>JSON (<code>Content-Type: application/json</code>)</td>
+</tr>
+<tr>
+<td>누락 항목</td>
+<td>지점 <code>app2appyn</code>, 거래처 <code>businessno</code>·<code>bigo</code>, 거래내역 조회 <code>shop_oid</code> 누락</td>
+<td>규격의 항목을 모두 포함 (정산내역 조회는 필터되지 않는 <code>shop_oid</code> 제외)</td>
+</tr>
+<tr>
+<td>상점 주문번호 취소</td>
+<td>결제수단에 현금 포함</td>
+<td>카드·계좌이체만 (현금은 <code>cancel</code> 사용)</td>
+</tr>
+</tbody>
+</table></main>
+<aside class="toc"><div class="t">이 페이지 목차</div><a class="h2" href="#샘플-파일">샘플 파일</a><a class="h2" href="#적용-방법">적용 방법</a><a class="h2" href="#처리-흐름">처리 흐름</a><a class="h2" href="#언어별-참고-사항">언어별 참고 사항</a><a class="h3" href="#php">PHP</a><a class="h3" href="#jsp">JSP</a><a class="h3" href="#aspnet">ASP.NET</a><a class="h3" href="#classic-asp">Classic ASP</a><a class="h2" href="#요청-평문을-만들-때">요청 평문을 만들 때</a><a class="h2" href="#v1-샘플에서-바뀐-점">V1 샘플에서 바뀐 점</a></aside></div>
+<script>
+document.querySelectorAll('pre > code').forEach(function(c){var p=c.parentNode;var m=(c.className||'').match(/language-(\w+)/);
+if(m){var l=document.createElement('span');l.className='lang';l.textContent=m[1];p.appendChild(l);}
+var b=document.createElement('button');b.textContent='복사';b.onclick=function(){navigator.clipboard.writeText(c.innerText);b.textContent='복사됨';setTimeout(function(){b.textContent='복사'},1200)};p.appendChild(b);});
+</script></body></html>
