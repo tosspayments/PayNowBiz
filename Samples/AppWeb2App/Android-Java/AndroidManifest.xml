@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 페이나우비즈 앱투앱 샘플에 필요한 설정만 적었습니다. 가맹점 앱의 AndroidManifest.xml에 합쳐 주세요. -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.example.paynowbiz">
+
+    <!-- 가맹점 서버에서 앱 호출 URL을 받습니다. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Android 11(API 30) 이상: 페이나우비즈 앱 스킴을 호출하려면 queries에 선언해야 합니다. -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="paynowauth" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.VIEW" />
+            <data android:scheme="paynow" />
+        </intent>
+    </queries>
+
+    <application android:label="PaynowBiz Sample">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- 결제 결과를 받을 callbackurl 스킴 (myshop://paynowbiz/callback) -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="myshop" android:host="paynowbiz" />
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

@@ -1,0 +1,189 @@
+<%@ page pageEncoding="UTF-8" import="java.io.*, java.net.*, java.nio.charset.StandardCharsets, java.security.*, java.security.spec.*, java.text.SimpleDateFormat, java.util.*, javax.crypto.Cipher, javax.crypto.Mac, javax.crypto.spec.*" %><%!
+/*
+ * 페이나우비즈 앱투앱(웹투앱) - 공통 설정과 함수
+ *
+ *  - data : 토스페이먼츠 공개키로 JWE(RSA-OAEP-256 + A256GCM) 암호화 (앱투앱·웹투앱 data 암호화 규격 v1.0)
+ *  - hmac : HMAC-SHA256(키: certkey), 원문 끝에 nonce + timestamp (HMAC·nonce·timestamp 규격)
+ *  - 암호화키(apikey)는 쓰지 않습니다.
+ *  - certkey는 비밀값입니다. 호출 URL은 이 파일처럼 가맹점 서버에서 만들고,
+ *    화면(HTML)이나 앱 소스에는 완성된 URL만 전달하세요.
+ *  - JDK 8u161 이상이 필요합니다. (AES-256 기본 허용) 추가 라이브러리는 필요 없습니다.
+ */
+
+// ------------------------------------------------------------------ 상점 설정
+static final String PAYNOWBIZ_MERTID  = "";        // 상점 ID
+static final String PAYNOWBIZ_CERTKEY = "";        // 가맹점 인증키
+
+// ------------------------------------------------------------------ 토스페이먼츠 공개키
+// 공개키 SHA-256 지문: 8bea2324132f4ce317bfa26e5f759cd85173ae8d3ea62d9b41b15dd0135431f1
+static final String PAYNOWBIZ_KID = "pnb-a2a-live-202612";
+static final String PAYNOWBIZ_PUBLIC_KEY =
+      "-----BEGIN PUBLIC KEY-----\n"
+    + "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAyGb3vDYHLrugI13nqj/J\n"
+    + "LosHUlURzFaf3UV0fXruKnEA0esOFlE436cF6e/7y9AIlD6chbYMNs7UubRkSfh1\n"
+    + "jdJMo6j8zv98QRcQ7o9EuHUwiFpFXiwWdVb3T/+29XhdPMrurde1AmXurXiJvdgY\n"
+    + "IdXWIUXVVf/SNGWuIMB0NOlXqtZY2D9WpBGg71lW31awBFIMWd7x251Zms6WepxR\n"
+    + "1ziyN7tmSYdYmWES242wELojS4s4KI2jg8DiVWwDx+RKIhN00fRWAMOmlp30IjBR\n"
+    + "2SlHpY/1KxuFby2ymO9acw6cw9NcERDNFWm4piDeC82GMftZ06z2zJeYF4Ad7vih\n"
+    + "hQIDAQAB\n"
+    + "-----END PUBLIC KEY-----";
+
+
+// ------------------------------------------------------------------ hmac, nonce, timestamp
+
+// HMAC-SHA256(키: certkey) 결과 바이트를 Base64로 인코딩합니다.
+// (16진수 문자열로 바꾼 뒤 Base64로 인코딩하면 값이 달라집니다)
+String paynowbizHmac(String message) throws Exception {
+    Mac mac = Mac.getInstance("HmacSHA256");
+    mac.init(new SecretKeySpec(PAYNOWBIZ_CERTKEY.getBytes(StandardCharsets.UTF_8), "HmacSHA256"));
+    return Base64.getEncoder().encodeToString(mac.doFinal(message.getBytes(StandardCharsets.UTF_8)));
+}
+
+// 앱을 호출할 때마다(재시도 포함) 새로 만드는 값. 영문·숫자 32자 (하이픈을 뺀 UUID)
+String paynowbizNonce() {
+    return UUID.randomUUID().toString().replace("-", "");
+}
+
+// 앱을 호출하는 시점의 한국 시각 yyyyMMddHHmmss
+String paynowbizTimestamp() {
+    SimpleDateFormat f = new SimpleDateFormat("yyyyMMddHHmmss");
+    f.setTimeZone(TimeZone.getTimeZone("Asia/Seoul"));
+    return f.format(new Date());
+}
+
+
+// ------------------------------------------------------------------ 호출 URL 만들기
+
+String paynowbizParam(Map<String, String[]> in, String name) {
+    String[] values = in.get(name);
+    return (values == null || values.length == 0 || values[0] == null) ? "" : values[0];
+}
+
+String paynowbizUrlEncode(String s) throws Exception {
+    return URLEncoder.encode(s, "UTF-8").replace("+", "%20");
+}
+
+// in : 요청 화면에서 받은 값 (request.getParameterMap())
+String paynowbizAppUrl(Map<String, String[]> in) throws Exception {
+    String method  = paynowbizParam(in, "method");
+    String reqtype = "JSON".equals(paynowbizParam(in, "reqtype")) ? "JSON" : "PARAM";
+
+    // nonce, timestamp는 요청마다 새로 만들고, data와 hmac 원문에 같은 값을 씁니다.
+    String nonce = paynowbizNonce();
+    String timestamp = paynowbizTimestamp();
+
+    String path;
+    String[] names;
+    String hmacSource;
+    if (method.equals("simple")) {              // 간편결제
+        path = "paymentSimple";
+        names = new String[] { "version", "certkey", "subid", "name", "phone", "autoreg", "oid", "amount", "buyer_phone", "buyer_email", "needpaymentinfo", "callbackurl", "productinfo", "reserved1", "reserved2", "reserved3", "reserved4", "reserved5" };
+        hmacSource = PAYNOWBIZ_MERTID + paynowbizParam(in, "subid") + paynowbizParam(in, "amount") + paynowbizParam(in, "oid");     // 원문: mertid + subid + amount + oid + nonce + timestamp
+    } else if (method.equals("cancel")) {       // 간편취소
+        path = "paymentCancel";
+        names = new String[] { "version", "certkey", "subid", "oid", "paynowbiz_oid", "tid", "callbackurl" };
+        hmacSource = PAYNOWBIZ_MERTID + paynowbizParam(in, "subid") + paynowbizParam(in, "tid") + paynowbizParam(in, "oid");     // 원문: mertid + subid + tid + oid + nonce + timestamp
+    } else if (method.equals("transaction")) {  // 거래내역
+        path = "transaction";
+        names = new String[] { "version", "certkey", "subid", "callbackurl" };
+        hmacSource = paynowbizParam(in, "subid");     // 원문: subid + nonce + timestamp
+    } else {                                    // 일반결제
+        path = "payment";
+        names = new String[] { "version", "certkey", "subid", "name", "phone", "autoreg", "displaytype", "cashpay", "divisionpayskip", "memberskip", "oid", "amount", "buyer_phone", "buyer_email", "needpaymentinfo", "callbackurl", "productinfo", "reserved1", "reserved2", "reserved3", "reserved4", "reserved5" };
+        hmacSource = paynowbizParam(in, "subid");     // 원문: subid + nonce + timestamp
+    }
+
+    // data 평문 : 기능별 항목 + nonce + timestamp
+    LinkedHashMap<String, String> fields = new LinkedHashMap<String, String>();
+    for (String name : names) {
+        if (name.equals("version")) {
+            fields.put(name, "1.0");
+        } else if (name.equals("certkey")) {
+            fields.put(name, PAYNOWBIZ_CERTKEY);
+        } else {
+            fields.put(name, paynowbizParam(in, name));
+        }
+    }
+    fields.put("nonce", nonce);
+    fields.put("timestamp", timestamp);
+
+    StringBuilder plain = new StringBuilder();
+    if (reqtype.equals("JSON")) {
+        plain.append("{");
+        for (Map.Entry<String, String> e : fields.entrySet()) {
+            if (plain.length() > 1) plain.append(",");
+            plain.append("\"").append(e.getKey()).append("\":\"")
+                 .append(e.getValue().replace("\\", "\\\\").replace("\"", "\\\"")).append("\"");
+        }
+        plain.append("}");
+    } else {
+        // PARAM : key=value를 &로 이어 붙입니다. (값에 & 또는 =가 들어가면 안 됩니다)
+        for (Map.Entry<String, String> e : fields.entrySet()) {
+            if (plain.length() > 0) plain.append("&");
+            plain.append(e.getKey()).append("=").append(e.getValue());
+        }
+    }
+
+    String data = paynowbizEncryptData(plain.toString());
+    String hmac = paynowbizHmac(hmacSource + nonce + timestamp);
+
+    // 앱 호출 URL (인증 앱 paynowauth, 미인증 앱 paynow)
+    String scheme = "unauth".equals(paynowbizParam(in, "auth")) ? "paynow" : "paynowauth";
+    StringBuilder query = new StringBuilder();
+    query.append("mertid=").append(paynowbizUrlEncode(PAYNOWBIZ_MERTID))
+         .append("&type=").append(paynowbizUrlEncode(paynowbizParam(in, "type")))
+         .append("&reqtype=").append(reqtype);
+    if (path.equals("payment")) {
+        query.append("&amount_modify=").append(paynowbizUrlEncode(paynowbizParam(in, "amount_modify")));
+    }
+    if (path.equals("payment") || path.equals("paymentSimple")) {
+        query.append("&partnercd=").append(paynowbizUrlEncode(paynowbizParam(in, "partnercd")))
+             .append("&partnernm=").append(paynowbizUrlEncode(paynowbizParam(in, "partnernm")))
+             .append("&partner_search_type=").append(paynowbizUrlEncode(paynowbizParam(in, "partner_search_type")));
+    }
+    query.append("&data=").append(data)                    // data(JWE)는 URL 인코딩이 필요 없는 문자만 씁니다.
+         .append("&hmac=").append(paynowbizUrlEncode(hmac));
+
+    return scheme + "://paynowbiz.tosspayments.com/" + path + "?" + query;
+}
+
+
+// ------------------------------------------------------------------ data 암호화 (JWE)
+
+String paynowbizB64url(byte[] b) {
+    return Base64.getUrlEncoder().withoutPadding().encodeToString(b);
+}
+
+// 요청 평문(JSON) → JWE Compact 문자열
+String paynowbizEncryptData(String plain) throws Exception {
+    // 1. 헤더 (alg, enc, kid 세 항목만)
+    String h = paynowbizB64url(("{\"alg\":\"RSA-OAEP-256\",\"enc\":\"A256GCM\",\"kid\":\"" + PAYNOWBIZ_KID + "\"}").getBytes(StandardCharsets.UTF_8));
+
+    // 2. 요청마다 새 콘텐츠 키(32바이트)와 IV(12바이트)
+    SecureRandom random = new SecureRandom();
+    byte[] cek = new byte[32];
+    byte[] iv  = new byte[12];
+    random.nextBytes(cek);
+    random.nextBytes(iv);
+
+    // 3. 콘텐츠 키를 공개키로 RSA-OAEP-256 암호화
+    //    OAEP 해시와 MGF1 해시를 모두 SHA-256으로 지정해야 합니다.
+    //    ("RSA/ECB/OAEPWithSHA-256AndMGF1Padding"만 쓰면 MGF1이 SHA-1이 되어 규격과 다릅니다)
+    String b64 = PAYNOWBIZ_PUBLIC_KEY.replace("-----BEGIN PUBLIC KEY-----", "").replace("-----END PUBLIC KEY-----", "").replaceAll("\\s", "");
+    PublicKey publicKey = KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(Base64.getDecoder().decode(b64)));
+    Cipher rsa = Cipher.getInstance("RSA/ECB/OAEPPadding");
+    rsa.init(Cipher.ENCRYPT_MODE, publicKey, new OAEPParameterSpec("SHA-256", "MGF1", MGF1ParameterSpec.SHA256, PSource.PSpecified.DEFAULT));
+    byte[] ek = rsa.doFinal(cek);
+
+    // 4. 평문을 AES-256-GCM 암호화 (AAD = 헤더 문자열의 ASCII 바이트)
+    Cipher aes = Cipher.getInstance("AES/GCM/NoPadding");
+    aes.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(cek, "AES"), new GCMParameterSpec(128, iv));
+    aes.updateAAD(h.getBytes(StandardCharsets.US_ASCII));
+    byte[] out = aes.doFinal(plain.getBytes(StandardCharsets.UTF_8));     // 암호문 + 태그(16바이트)
+    byte[] ct  = Arrays.copyOfRange(out, 0, out.length - 16);
+    byte[] tag = Arrays.copyOfRange(out, out.length - 16, out.length);
+
+    // 5. 다섯 구간을 점(.)으로 연결
+    return h + "." + paynowbizB64url(ek) + "." + paynowbizB64url(iv) + "." + paynowbizB64url(ct) + "." + paynowbizB64url(tag);
+}
+%>
